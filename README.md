@@ -1,25 +1,45 @@
-# 🛡️ Cloud-Sentry-Alpha v1.0.0
+<p align="center">
+  <img src="docs/assets/CloudSentry.png" alt="Cloud-Sentry-Alpha" width="500">
+</p>
 
-**Sovereign Multi-Cloud Security & Governance Orchestrator**
+<h1 align="center">Cloud-Sentry-Alpha</h1>
 
-Cloud-Sentry-Alpha is a high-performance **Cloud Security Posture Management (CSPM)** engine designed for the rapid identification and auto-remediation of security gaps across **AWS, GCP, and Azure**.
+<p align="center">
+Python-based Cloud Security Posture Management (CSPM)
+</p>
+# Cloud-Sentry-Alpha
 
-## 🚀 The Engineering Challenge
-Standard security audits are often sequential and slow. Cloud-Sentry-Alpha solves this through **Asynchronous Concurrency**, utilizing Python's `ThreadPoolExecutor` to perform a 25-service deep audit in **under 6 seconds**.
+Cloud-Sentry-Alpha is a Python-based Cloud Security Posture Management (CSPM) tool that audits AWS, Microsoft Azure, and Google Cloud environments for common security misconfigurations.
 
-### 🛠️ Key Architectural Features
-* **Multi-Cloud Integration:** Unified SDK handling for Boto3 (AWS), Google Cloud SDK, and Azure Management SDK.
-* **Concurrent Execution:** Orchestrated multi-threading with a **Thread-Safe Queue** to prevent Race Conditions during finding aggregation.
-* **Automated Remediation:** Built-in "Healer" modules that programmatically close security gaps (e.g., revoking public SSH access, enabling EBS encryption).
-* **Dynamic Posture Scoring:** A weighted algorithm that provides an immediate health score of the infrastructure.
+The project performs concurrent security checks across multiple cloud services, reports security findings, calculates an overall security score, and supports automated remediation for selected issues.
 
-## 📊 25-Service Audit Scope
-* **AWS:** IAM (Keys, Policy, MFA), S3 (Public Block, Encryption), RDS, GuardDuty, WAFv2, KMS, Lambda, etc.
-* **GCP:** Cloud Storage, Cloud SQL Public IP Audit, Firewall Rules.
-* **Azure:** Network Security Groups (NSG), Storage Account Access, SQL Firewall.
+It is intended as an educational open-source project demonstrating cloud security auditing, automation, and multi-cloud SDK integration using Python.
 
-## 📦 Getting Started
-1. **Clone the Repo:** `git clone https://github.com/Jeevan-88/Cloud-Sentry-Alpha.git`
-2. **Setup Environment:** `pip install -r requirements.txt`
-3. **Authenticate:** Run `aws configure`, `gcloud auth`, and `az login`.
-4. **Launch Sentry:** `python3 src/main.py`
+---
+
+## Features
+
+- Multi-cloud security auditing for AWS, Microsoft Azure, and Google Cloud
+- Concurrent execution using Python ThreadPoolExecutor
+- Automated remediation for supported findings
+- Security scoring based on audit results
+- GitHub Actions workflow for scheduled scans
+- Findings aggregation with thread-safe queues
+- Modular architecture for adding new security checks
+
+## Architecture
+<p align="center">
+  <img src="docs/assets/architecture.svg" alt="Cloud-Sentry Architecture" width="850">
+</p>
+Cloud-Sentry-Alpha follows a modular architecture where each cloud provider is implemented as an independent scanning engine. The main application coordinates concurrent execution, aggregates findings, calculates a security score, and triggers remediation for supported checks.
+
+
+(LOGO)
+
+Cloud-Sentry-Alpha
+
+Python-based Cloud Security Posture Management (CSPM)
+
+GitHub Badges
+
+------------------------------------------------
