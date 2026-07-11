@@ -1,84 +1,34 @@
 name: Cloud-Sentry-Daily-Scan
+
 on:
   schedule:
-<<<<<<< HEAD
-    - cron: '0 0 * * *' # Runs daily at midnight
-  workflow_dispatch:      # Allows you to click the 'Run workflow' button manually
-
-permissions:
-  id-token: write         # MANDATORY for secure OIDC authentication
-  contents: read          # Required to checkout the code from your repo
-=======
     - cron: '0 0 * * *'
-  workflow_dispatch:      
+  workflow_dispatch:
 
 permissions:
-  id-token: write        
-  contents: read          
->>>>>>> 8c28c4e (feat: implement OIDC authentication and fix PYTHONPATH for daily scan)
+  id-token: write
+  contents: read
 
 jobs:
   audit-cloud:
     runs-on: ubuntu-latest
+
     env:
-<<<<<<< HEAD
-      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true # Clears the deprecation warnings
-=======
-      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true 
->>>>>>> d824261 (Add project logo)
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
 
-<<<<<<< HEAD
-<<<<<<< HEAD
-=======
-=======
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.10' 
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.12' # Future-proofed for 2026/2027 standards
+          python-version: '3.12'
 
       - name: Install Multi-Cloud Dependencies
         run: |
-          pip install boto3 \
-            google-cloud-storage \
-            google-api-python-client \
-            cloud-sql-python-connector \
-            azure-mgmt-storage \
-            azure-mgmt-sql \
-            azure-mgmt-network \
-            azure-identity
-
->>>>>>> d824261 (Add project logo)
-      - name: Configure AWS Credentials
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-    
-          role-to-assume: arn:aws:iam::462457676536:role/github 
-          aws-region: us-east-1
-
-<<<<<<< HEAD
->>>>>>> 8c28c4e (feat: implement OIDC authentication and fix PYTHONPATH for daily scan)
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-<<<<<<< HEAD
-          python-version: '3.10' # Upgraded to meet 2026 Boto3 standards
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.12' # Future-proofed for 2026/2027 standards
-
-      - name: Install Multi-Cloud Dependencies
-        run: |
-          pip install boto3 \
+          pip install \
+            boto3 \
             google-cloud-storage \
             google-api-python-client \
             cloud-sql-python-connector \
@@ -90,28 +40,10 @@ jobs:
       - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          # Match the exact IAM role name 'github' from your screenshot
-          role-to-assume: arn:aws:iam::462457676536:role/github 
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
           aws-region: us-east-1
 
-      - name: Execute Sentinel
-        env:
-          PYTHONPATH: . # CRITICAL: Allows Python to find the 'src' directory
-        run: python3 src/main.py
-=======
-          python-version: '3.9'
-
-      - name: Install Dependencies
-        run: pip install boto3
-
-      - name: Run Cloud Sentry Audit
-        env:
-          PYTHONPATH: .   
-        run: python3 src/main.py
->>>>>>> 8c28c4e (feat: implement OIDC authentication and fix PYTHONPATH for daily scan)
-=======
-      - name: Execute Sentinel
+      - name: Execute Cloud-Sentry
         env:
           PYTHONPATH: .
         run: python3 src/main.py
->>>>>>> d824261 (Add project logo)

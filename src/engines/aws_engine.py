@@ -76,8 +76,7 @@ def audit_rds_databases(findings_list):
                 msg = f"RDS: Database {db_id} is PUBLICLY ACCESSIBLE!"
                 logger.warning(f"🚨 {msg}")
                 findings_list.put(msg)
-                # Note: In production, we don't 'Auto-Heal' RDS easily 
-                # because it requires a reboot. We just Alert.
+                
             else:
                 logger.info(f"✅ RDS: {db_id} is secure (private).")
                 
@@ -384,7 +383,7 @@ def audit_guardduty_export(findings_list):
     except Exception as e:
         logger.error(f"GuardDuty Export Audit Failed: {str(e)}")
 
-def remediate_ebs_encryption():
+def remediate_ebs_encryption(findings_list):
     """Staff Move: Automatically enables regional EBS encryption."""
     try:
         ec2.modify_ebs_default_encryption(Enabled=True)

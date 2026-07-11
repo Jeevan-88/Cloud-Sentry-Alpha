@@ -37,7 +37,7 @@ from src.engines.azure_engine import (
     audit_azure_nsg,
     audit_azure_storage
 )
-# Production Logging Format
+
 logging.basicConfig(
     level=logging.INFO, 
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
@@ -74,9 +74,12 @@ def run_sentinel():
 
     # 2. Execute in Parallel 
     with ThreadPoolExecutor(max_workers=15) as executor:
-        for task in audit_tasks:
-            # We pass the queue instead of the list
-            executor.submit(task, findings_queue)
+        futures = [executor.submit(task, findings_queue) for task in audit_tasks]
+        for f in futures:
+            try:
+                f.result()
+            except Exception as e:
+                logger.error(f"A task crashed: {e}")
             
     master_findings = list(findings_queue.queue)
     # 3. Security Scoring Logic 
