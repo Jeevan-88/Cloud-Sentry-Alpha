@@ -1,6 +1,7 @@
 import logging
 from google.cloud import storage
 from googleapiclient import discovery
+from src.config import GCP_PROJECT_ID
 
 logger = logging.getLogger(__name__)
 
@@ -26,7 +27,7 @@ def audit_gcp_sql_public(findings_list):
     try:
         service = discovery.build('sqladmin', 'v1beta4')
         # Using your Project ID from the gcloud command
-        req = service.instances().list(project="project-fe44efaf-a7af-401d-a7d")
+        req = service.instances().list(project=GCP_PROJECT_ID)
         resp = req.execute()
         
         for instance in resp.get('items', []):
