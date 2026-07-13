@@ -1,11 +1,9 @@
 import boto3
 import logging
-
+from src.config import AWS_REGION, SNS_TOPIC_ARN
 logger = logging.getLogger(__name__)
-sns = boto3.client('sns', region_name='us-east-1')
+sns = boto3.client('sns', region_name=AWS_REGION)
 
-
-TOPIC_ARN = "arn:aws:sns:us-east-1:462457676536:CloudSentry-Sentinel-Alerts"
 
 def send_critical_alert(service_name, issue_detail):
     """Formats and sends a production-grade alert."""
@@ -13,7 +11,7 @@ def send_critical_alert(service_name, issue_detail):
     
     try:
         sns.publish(
-            TopicArn=TOPIC_ARN,
+            TopicArn=SNS_TOPIC_ARN,
             Message=message,
             Subject=f"Cloud-Sentry Alert: {service_name}"
         )

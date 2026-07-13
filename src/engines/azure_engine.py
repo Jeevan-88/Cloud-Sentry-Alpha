@@ -2,6 +2,8 @@ import logging
 from azure.mgmt.network import NetworkManagementClient
 from azure.identity import DefaultAzureCredential
 from azure.mgmt.sql import SqlManagementClient
+from src.config import AZURE_SUBSCRIPTION_ID
+
 logger = logging.getLogger(__name__)
 
 def audit_azure_storage(findings_queue):
@@ -16,7 +18,7 @@ def audit_azure_nsg(findings_queue):
     try:
         credential = DefaultAzureCredential()
         
-        network_client = NetworkManagementClient(credential, "dc2daffc-f283-4e35-8431-99c88c9cedcf")
+        network_client = NetworkManagementClient(credential, AZURE_SUBSCRIPTION_ID)
         
         
         nsgs = network_client.network_security_groups.list_all()
@@ -35,7 +37,7 @@ def audit_azure_sql_firewall(findings_list):
     logger.info("Starting Azure SQL audit...")
     try:
         credential = DefaultAzureCredential()
-        client = SqlManagementClient(credential, "dc2daffc-f283-4e35-8431-99c88c9cedcf")
+        client = SqlManagementClient(credential, AZURE_SUBSCRIPTION_ID)
         
        
         servers = client.servers.list()
