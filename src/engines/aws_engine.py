@@ -4,6 +4,7 @@ import datetime
 from datetime import timezone
 from src.handlers.notifier import send_critical_alert
 from src.handlers.remediator import revoke_public_access, secure_s3_bucket
+from src.config import DRY_RUN
 
 logger = logging.getLogger(__name__)
 
@@ -25,7 +26,7 @@ accessanalyzer = boto3.client('accessanalyzer', region_name='us-east-1')
 account = boto3.client('account', region_name='us-east-1')
 r53_domains = boto3.client('route53domains', region_name='us-east-1')
 
-def audit_security_groups(findings_list):
+def audit_security_groups(findings_list, dry_run=DRY_RUN):
     """Scans and Heals EC2 Security Groups."""
     logger.info("Starting Security Group audit...")
     try:
@@ -38,11 +39,14 @@ def audit_security_groups(findings_list):
                         port = perm.get('FromPort')
                         findings_list.put(f"EC2: {group_id} Port {port} is Public")
                         if port not in [80, 443]:
-                            revoke_public_access(group_id, perm.get('IpProtocol'), port)
+                            if not dry_run:
+                                revoke_public_access(group_id, perm.get('IpProtocol'), port)
+                            else:
+                                logger.info(f"DRY RUN: would revoke public access on {group_id} port {port}")
     except Exception as e:
         logger.error(f"EC2 Audit Failed: {str(e)}")
 
-def audit_s3_buckets(findings_list):
+def audit_s3_buckets(findings_list, dry_run=DRY_RUN):
     """Scans and Heals S3 Buckets."""
     logger.info("Starting S3 Bucket audit...")
     try:
@@ -56,8 +60,10 @@ def audit_s3_buckets(findings_list):
                 msg = f"S3: {name} is MISSING Public Access Block!"
                 logger.warning(f"🚨 {msg}")
                 findings_list.put(msg)
-                # This is the "Healer" call
-                secure_s3_bucket(name)
+                if not dry_run:
+                    secure_s3_bucket(name)
+                else:
+                    logger.info(f"DRY RUN: would secure S3 bucket {name}")
     except Exception as e:
         logger.error(f"S3 Audit Failed: {str(e)}")
 
