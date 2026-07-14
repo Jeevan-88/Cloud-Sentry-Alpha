@@ -17,7 +17,7 @@ def audit_gcp_storage(findings_list):
             for binding in policy.bindings:
                 if "allUsers" in binding["members"]:
                     msg = f"GCP: Bucket {bucket.name} is PUBLIC!"
-                    findings_list.put(msg)
+                    findings_list.put({"check_id": "GCP_STORAGE_PUBLIC_ACCESS", "resource": bucket.name})
     except Exception as e:
         logger.error(f"GCP Audit Failed: {str(e)}")
 
@@ -34,7 +34,7 @@ def audit_gcp_sql_public(findings_list):
             ip_config = instance.get('settings', {}).get('ipConfiguration', {})
             if ip_config.get('ipv4Enabled'):
                 msg = f"GCP_SQL: Instance {instance['name']} has a Public IP enabled!"
-                findings_list.put(msg)
+                findings_list.put({"check_id": "GCP_SQL_PUBLIC_IP", "resource": instance['name']})
             else:
                 logger.info(f"✅ GCP_SQL: {instance['name']} is private.")
     except Exception as e:
