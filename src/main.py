@@ -3,6 +3,7 @@ import os
 import queue
 from concurrent.futures import ThreadPoolExecutor
 from src.handlers.remediator import heal_ebs_encryption, heal_iam_password_policy, heal_access_analyzer
+from src.reporter import print_console_report, generate_markdown_report
 from src.engines.aws_engine import (
     audit_security_groups, 
     audit_s3_buckets, 
@@ -92,11 +93,12 @@ def run_sentinel():
     logger.info("------------------------------------------")
 
     if master_findings:
-        logger.info(f"✅ Audit Complete. Found {issues_found} total issues.")
-        for issue in master_findings:
-            logger.warning(f"  - {issue}")
+        logger.info(f"Audit Complete. Found {issues_found} total issues.")
+        print_console_report(master_findings)
+        report_path = generate_markdown_report(master_findings)
+        logger.info(f"Detailed report saved to: {report_path}")
     else:
-        logger.info("✅ Audit Complete. No high-risk vulnerabilities detected.")
-
+        logger.info("Audit Complete. No high-risk vulnerabilities detected.")
+        
 if __name__ == "__main__":
     run_sentinel()

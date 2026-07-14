@@ -28,7 +28,7 @@ def audit_azure_nsg(findings_queue):
                 if rule.access == "Allow" and rule.direction == "Inbound":
                     if rule.source_address_prefix == "*" and (rule.destination_port_range in ["22", "3389", "*"]):
                         msg = f"AZURE: NSG {nsg.name} Rule {rule.name} is PUBLICly exposed!"
-                        findings_queue.put(msg)
+                        findings_queue.put({"check_id": "AZURE_NSG_OPEN_INBOUND", "resource": f"{nsg.name} / {rule.name}"})
     except Exception as e:
         logger.error(f"Azure NSG Audit Failed: {str(e)}")
 
@@ -46,6 +46,6 @@ def audit_azure_sql_firewall(findings_list):
             for rule in rules:
                 if rule.start_ip_address == "0.0.0.0":
                     msg = f"AZURE_SQL: Server {server.name} allows ALL Azure traffic!"
-                    findings_list.put(msg)
+                    findings_list.put({"check_id": "AZURE_SQL_FIREWALL_OPEN", "resource": server.name})
     except Exception as e:
         logger.error(f"Azure SQL Audit Failed: {str(e)}")

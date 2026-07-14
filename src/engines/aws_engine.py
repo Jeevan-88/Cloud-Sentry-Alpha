@@ -37,7 +37,7 @@ def audit_security_groups(findings_list, dry_run=DRY_RUN):
                 for ip_range in perm.get('IpRanges', []):
                     if ip_range.get('CidrIp') == '0.0.0.0/0':
                         port = perm.get('FromPort')
-                        findings_list.put(f"EC2: {group_id} Port {port} is Public")
+                        findings_list.put({"check_id": "EC2_PUBLIC_SG", "resource": f"{group_id} (port {port})"})
                         if port not in [80, 443]:
                             if not dry_run:
                                 revoke_public_access(group_id, perm.get('IpProtocol'), port)
@@ -59,7 +59,7 @@ def audit_s3_buckets(findings_list, dry_run=DRY_RUN):
             except:
                 msg = f"S3: {name} is MISSING Public Access Block!"
                 logger.warning(f"🚨 {msg}")
-                findings_list.put(msg)
+                findings_list.put({"check_id": "S3_PUBLIC_ACCESS_BLOCK_MISSING", "resource": name})
                 if not dry_run:
                     secure_s3_bucket(name)
                 else:
@@ -81,7 +81,7 @@ def audit_rds_databases(findings_list):
             if is_public:
                 msg = f"RDS: Database {db_id} is PUBLICLY ACCESSIBLE!"
                 logger.warning(f"🚨 {msg}")
-                findings_list.put(msg)
+                findings_list.put({"check_id": "RDS_PUBLICLY_ACCESSIBLE", "resource": db_id})
                 
             else:
                 logger.info(f"✅ RDS: {db_id} is secure (private).")
@@ -105,7 +105,7 @@ def audit_iam_keys(findings_list):
                 if age_days > 90:
                     msg = f"IAM: User {username} has a STALE key ({age_days} days old)!"
                     logger.warning(f"🚨 {msg}")
-                    findings_list.put(msg)
+                    findings_list.put({"check_id": "IAM_STALE_ACCESS_KEY", "resource": f"{username} ({age_days}d)"})
                 else:
                     logger.info(f"✅ IAM: {username} key is recent ({age_days} days).")
     except Exception as e:
@@ -117,24 +117,20 @@ def audit_cloudtrail(findings_list):
     try:
         response = trail.describe_trails()
         trails = response['trailList']
-        
+
         if not trails:
-            msg = "CLOUDTRAIL: No trails found! Your account has NO security logging."
-            logger.warning(f"🚨 {msg}")
-            findings_list.put(msg)
+            logger.warning("CloudTrail: no trails found, account has no security logging.")
+            findings_list.put({"check_id": "CLOUDTRAIL_NO_TRAILS", "resource": "account"})
             return
 
         for t in trails:
             name = t['Name']
             status = trail.get_trail_status(Name=name)
-            
             if not status['IsLogging']:
-                msg = f"CLOUDTRAIL: Trail {name} exists but is NOT LOGGING!"
-                logger.warning(f"🚨 {msg}")
-                findings_list.put(msg)
+                logger.warning(f"CloudTrail: {name} exists but is not logging.")
+                findings_list.put({"check_id": "CLOUDTRAIL_NOT_LOGGING", "resource": name})
             else:
-                logger.info(f"✅ CloudTrail: {name} is active.")
-                
+                logger.info(f"CloudTrail: {name} is active.")
     except Exception as e:
         logger.error(f"CloudTrail Audit Failed: {str(e)}")
 
@@ -155,7 +151,7 @@ def audit_vpc_flow_logs(findings_list):
             if not flow_logs:
                 msg = f"NETWORK: VPC {vpc_id} has NO Flow Logs enabled! Traffic is invisible."
                 logger.warning(f"🚨 {msg}")
-                findings_list.put(msg)
+                findings_list.put({"check_id": "VPC_NO_FLOW_LOGS", "resource": vpc_id})
             else:
                 logger.info(f"✅ VPC: {vpc_id} network logging is active.")
                 
@@ -170,7 +166,7 @@ def audit_guardduty(findings_list):
         if not detectors:
             msg = "GUARDDUTY: Threat Detection is DISABLED!"
             logger.warning(f"🚨 {msg}")
-            findings_list.put(msg)
+            findings_list.put({"check_id": "GUARDDUTY_DISABLED", "resource": "account"})
         else:
             logger.info(f"✅ GuardDuty: Active on detector {detectors[0]}")
     except Exception as e:
@@ -186,7 +182,7 @@ def audit_s3_encryption(findings_list):
                 s3.get_bucket_encryption(Bucket=name)
             except:
                 msg = f"S3: Bucket {name} is NOT encrypted at rest!"
-                findings_list.put(msg)
+                findings_list.put({"check_id": "S3_NOT_ENCRYPTED", "resource": name})
     except Exception as e:
         logger.error(f"KMS Audit Failed: {str(e)}")
 
@@ -200,7 +196,7 @@ def audit_waf_logging(findings_list):
         if not acls:
             msg = "WAF: No Web ACLs found. Application is exposed to L7 attacks!"
             logger.warning(f"🚨 {msg}")
-            findings_list.put(msg)
+            findings_list.put({"check_id": "WAF_NO_WEB_ACLS", "resource": "account"})
             return
 
         for acl in acls:
@@ -213,7 +209,7 @@ def audit_waf_logging(findings_list):
             except:
                 msg = f"WAF: {name} is active but has NO LOGGING enabled!"
                 logger.warning(f"🚨 {msg}")
-                findings_list.put(msg)
+                findings_list.put({"check_id": "WAF_LOGGING_DISABLED", "resource": name})
     except Exception as e:
         logger.error(f"WAF Audit Failed: {str(e)}")
 
@@ -224,7 +220,7 @@ def audit_config_recorder(findings_list):
         recorders = config.describe_configuration_recorders()['ConfigurationRecorders']
         if not recorders:
             msg = "CONFIG: No Configuration Recorder found!"
-            findings_list.put(msg)
+            findings_list.put({"check_id": "CONFIG_RECORDER_MISSING", "resource": "account"})
         else:
             for r in recorders:
                 status = config.describe_configuration_recorder_status(
@@ -232,7 +228,7 @@ def audit_config_recorder(findings_list):
                 )['ConfigurationRecorderStatus'][0]
                 if not status['recording']:
                     msg = f"CONFIG: Recorder {r['name']} is NOT recording!"
-                    findings_list.put(msg)
+                    findings_list.put({"check_id": "CONFIG_RECORDER_MISSING", "resource": r['name']})
                 else:
                     logger.info(f"✅ Config: {r['name']} is recording changes.")
     except Exception as e:
@@ -245,7 +241,7 @@ def audit_inspector_coverage(findings_queue):
         statuses = response.get('accountStatuses', [])
         
         if not statuses or statuses[0].get('state', {}).get('status') != 'ENABLED':
-            findings_queue.put("INSPECTOR: Vulnerability scanning is DISABLED!")
+            findings_queue.put({"check_id": "INSPECTOR_DISABLED", "resource": "account"})
     except Exception:
         pass
 
@@ -259,7 +255,7 @@ def audit_ebs_encryption(findings_list):
         if not is_enabled:
             msg = "EBS: Encryption by default is DISABLED for this region!"
             logger.warning(f"🚨 {msg}")
-            findings_list.put(msg)
+            findings_list.put({"check_id": "EBS_ENCRYPTION_DISABLED", "resource": "region"})
         else:
             logger.info("✅ EBS: Regional encryption by default is active.")
     except Exception as e:
@@ -275,7 +271,7 @@ def audit_aws_health(findings_list):
         if events:
             msg = f"HEALTH: There are {len(events)} OPEN AWS service issues!"
             logger.warning(f"🚨 {msg}")
-            findings_list.put(msg)
+            findings_list.put({"check_id": "AWS_HEALTH_OPEN_ISSUES", "resource": f"{len(events)} event(s)"})
         else:
             logger.info("✅ Health: No active AWS service outages detected.")
     except Exception as e:
@@ -291,7 +287,7 @@ def audit_secrets_rotation(findings_queue):
             name = s['Name']
             if 'RotationEnabled' not in s or not s['RotationEnabled']:
                 msg = f"SECRETS: {name} has rotation DISABLED!"
-                findings_queue.put(msg)
+                findings_queue.put({"check_id": "SECRETS_ROTATION_DISABLED", "resource": name})
             else:
                 logger.info(f"✅ Secrets: {name} rotation is active.")
     except Exception as e:
@@ -303,7 +299,7 @@ def audit_iam_password_policy(findings_queue):
         iam.get_account_password_policy()
         logger.info("✅ IAM: Password policy is set.")
     except:
-        findings_queue.put("IAM: No account password policy defined!")
+        findings_queue.put({"check_id": "IAM_NO_PASSWORD_POLICY", "resource": "account"})
 
 def audit_lambda_permissions(findings_queue):
     logger.info("Starting Lambda audit...")
@@ -313,7 +309,7 @@ def audit_lambda_permissions(findings_queue):
             try:
                 policy = lambda_client.get_policy(FunctionName=f['FunctionName'])
                 if 'Principal": "*"' in policy['Policy']:
-                    findings_queue.put(f"LAMBDA: {f['FunctionName']} has PUBLIC permissions!")
+                    findings_queue.put({"check_id": "LAMBDA_PUBLIC_PERMISSIONS", "resource": f['FunctionName']})
             except:
                 pass # No policy usually means private
     except Exception as e:
@@ -331,7 +327,7 @@ def audit_kms_rotation(findings_queue):
             if metadata['KeyManager'] == 'CUSTOMER': 
                 rotation = kms.get_key_rotation_status(KeyId=kid)
                 if not rotation['KeyRotationEnabled']:
-                    findings_queue.put(f"KMS: Key {kid} has rotation DISABLED!")
+                    findings_queue.put({"check_id": "KMS_ROTATION_DISABLED", "resource": kid})
     except Exception as e:
         logger.error(f"KMS Audit Failed: {str(e)}")
 
@@ -341,7 +337,7 @@ def audit_access_analyzer(findings_queue):
     try:
         analyzers = accessanalyzer.list_analyzers()['analyzers']
         if not analyzers:
-            findings_queue.put("IAM: Access Analyzer is DISABLED! No automated public access detection.")
+            findings_queue.put({"check_id": "IAM_ACCESS_ANALYZER_DISABLED", "resource": "account"})
         else:
             logger.info("✅ IAM: Access Analyzer is active.")
     except Exception as e:
@@ -354,7 +350,7 @@ def audit_security_contact(findings_queue):
         contact = account.get_alternate_contact(AlternateContactType='SECURITY')
         logger.info(f"✅ Account: Security contact is {contact['AlternateContact']['EmailAddress']}.")
     except:
-        findings_queue.put("ACCOUNT: No Security Alternate Contact defined! Critical for incident response.")
+        findings_queue.put({"check_id": "ACCOUNT_NO_SECURITY_CONTACT", "resource": "account"})
 
 def audit_route53_lock(findings_queue):
     """Checks if domains are locked to prevent unauthorized transfers."""
@@ -365,7 +361,7 @@ def audit_route53_lock(findings_queue):
             name = d['DomainName']
             detail = r53_domains.get_domain_detail(DomainName=name)
             if not detail.get('TransferLock', True):
-                findings_queue.put(f"ROUTE53: Domain {name} is NOT LOCKED!")
+                findings_queue.put({"check_id": "ROUTE53_DOMAIN_NOT_LOCKED", "resource": name})
     except Exception as e:
         # Often fails if no domains are registered; we log and move on
         logger.info("Route53: No domains found in this account.")
@@ -383,7 +379,7 @@ def audit_guardduty_export(findings_list):
             destinations = gd.list_publishing_destinations(DetectorId=d_id)['Destinations']
             if not destinations:
                 msg = f"GUARDDUTY: Detector {d_id} is NOT exporting findings to S3!"
-                findings_list.put(msg)
+                findings_list.put({"check_id": "GUARDDUTY_EXPORT_MISSING", "resource": d_id})
             else:
                 logger.info(f"✅ GuardDuty: {d_id} export is configured.")
     except Exception as e:
