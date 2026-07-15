@@ -387,6 +387,7 @@ def audit_guardduty_export(findings_list):
 
 def remediate_ebs_encryption(findings_list):
     """Staff Move: Automatically enables regional EBS encryption."""
+    ec2 = boto3.client('ec2', region_name='us-east-1')
     try:
         ec2.enable_ebs_encryption_by_default()
         logger.info("🛠️ AUTO-HEAL: Regional EBS Encryption has been ENABLED.")
