@@ -1,4 +1,5 @@
 import re
+import json
 from src.findings import get_check_info
 
 RESET = "\033[0m"
@@ -151,5 +152,25 @@ def generate_markdown_report(findings, output_path="sentry_report.md"):
 
     with open(output_path, "w") as f:
         f.write("\n".join(lines))
+
+    return output_path
+
+def generate_json_report(findings, output_path="sentry_report.json"):
+    grouped = _group_by_severity(findings)
+    data = {"total_findings": len(findings), "findings": []}
+
+    for severity in SEVERITY_ORDER:
+        for item in grouped.get(severity, []):
+            info = item["info"]
+            data["findings"].append({
+                "severity": severity,
+                "resource": item["resource"],
+                "title": info["title"],
+                "why_it_matters": info["why_it_matters"],
+                "how_to_fix": info["how_to_fix"],
+            })
+
+    with open(output_path, "w") as f:
+        json.dump(data, f, indent=2)
 
     return output_path
