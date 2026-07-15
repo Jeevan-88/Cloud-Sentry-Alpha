@@ -8,3 +8,5 @@ boto3==1.43.6
 google-api-python-client==2.196.0
 google-cloud-storage==3.10.1
 python-dotenv==1.2.2
+moto==5.2.2
+pytest==9.1.1
