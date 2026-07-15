@@ -249,7 +249,7 @@ def audit_ebs_encryption(findings_list):
     """Ensures that EBS Encryption by default is enabled for the region."""
     logger.info("Starting EBS Encryption audit...")
     try:
-        
+        ec2 = boto3.client('ec2', region_name='us-east-1')
         is_enabled = ec2.get_ebs_encryption_by_default()['EbsEncryptionByDefault']
         
         if not is_enabled:
@@ -388,7 +388,7 @@ def audit_guardduty_export(findings_list):
 def remediate_ebs_encryption(findings_list):
     """Staff Move: Automatically enables regional EBS encryption."""
     try:
-        ec2.modify_ebs_default_encryption(Enabled=True)
+        ec2.enable_ebs_encryption_by_default()
         logger.info("🛠️ AUTO-HEAL: Regional EBS Encryption has been ENABLED.")
         return True
     except Exception as e:
