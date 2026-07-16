@@ -9,13 +9,13 @@
 
 **A multi-cloud security auditor for AWS, Google Cloud, and Microsoft Azure.**
 
-Cloud-Sentry-Alpha scans your cloud accounts for common misconfigurations, explains why each one is a risk in plain English, and gives you exact, numbered steps to fix it. It is safe by default — scanning never modifies your infrastructure unless you explicitly opt in to remediation.
+Cloud-Sentry-Alpha scans your cloud accounts for common misconfigurations, explains why each one is a risk in plain English, and gives you exact, numbered steps to fix it. It is safe by default - scanning never modifies your infrastructure unless you explicitly opt in to remediation.
 
 ---
 
 ## Why this exists
 
-Most cloud security scanners are built for people who already know cloud security. Cloud-Sentry-Alpha is built for the rest of us — every finding tells you what's wrong, why it's a problem, and exactly what to click or type to fix it, without requiring you to already understand the underlying service.
+Most cloud security scanners are built for people who already know cloud security. Cloud-Sentry-Alpha is built for the rest of us - every finding tells you what's wrong, why it's a problem, and exactly what to click or type to fix it, without requiring you to already understand the underlying service.
 
 ---
 
@@ -32,20 +32,20 @@ Most cloud security scanners are built for people who already know cloud securit
 
 Cloud-Sentry-Alpha follows a modular, provider-per-file architecture:
 
-- `sentry.py` — CLI entry point (argument parsing, confirmation prompts)
-- `src/main.py` — orchestrates concurrent scanning across providers using `ThreadPoolExecutor`
-- `src/config.py` — loads all cloud identifiers from environment variables, never hardcoded
-- `src/engines/` — one file per cloud provider (`aws_engine.py`, `gcp_engine.py`, `azure_engine.py`), each exposing independent `audit_*` functions
-- `src/findings.py` — the knowledge base: every check ID maps to a severity, a plain-English explanation, and fix steps
-- `src/reporter.py` — renders the same findings as a console report, a Markdown file, or JSON
-- `src/handlers/remediator.py` — auto-fix logic, gated behind an explicit `--auto-heal` flag and an interactive confirmation prompt
-- `src/handlers/notifier.py` — sends critical findings to SNS
+- `sentry.py` - CLI entry point (argument parsing, confirmation prompts)
+- `src/main.py` - orchestrates concurrent scanning across providers using `ThreadPoolExecutor`
+- `src/config.py` - loads all cloud identifiers from environment variables, never hardcoded
+- `src/engines/` - one file per cloud provider (`aws_engine.py`, `gcp_engine.py`, `azure_engine.py`), each exposing independent `audit_*` functions
+- `src/findings.py` - the knowledge base: every check ID maps to a severity, a plain-English explanation, and fix steps
+- `src/reporter.py` - renders the same findings as a console report, a Markdown file, or JSON
+- `src/handlers/remediator.py` - auto-fix logic, gated behind an explicit `--auto-heal` flag and an interactive confirmation prompt
+- `src/handlers/notifier.py` - sends critical findings to SNS
 
 ---
 
 ## How it handles your credentials
 
-Cloud-Sentry-Alpha never asks for, stores, or transmits your cloud credentials. It uses each cloud provider's own official SDK credential chain — the same mechanism the official CLIs use.
+Cloud-Sentry-Alpha never asks for, stores, or transmits your cloud credentials. It uses each cloud provider's own official SDK credential chain - the same mechanism the official CLIs use.
 
 Authenticate with your provider's own tooling before running a scan:
 
@@ -55,7 +55,7 @@ Authenticate with your provider's own tooling before running a scan:
 | Azure | `az login` |
 | GCP | `gcloud auth application-default login` |
 
-If you haven't authenticated, the tool tells you exactly which command to run — it does not proceed silently.
+If you haven't authenticated, the tool tells you exactly which command to run - it does not proceed silently.
 
 ---
 
@@ -73,7 +73,7 @@ cp .env.example .env   # fill in your own account/project/subscription IDs
 ## Usage
 
 ```bash
-# Scan everything, safe by default — no changes are ever made
+# Scan everything, safe by default - no changes are ever made
 python3 sentry.py --provider all
 
 # Scan a single provider
@@ -106,15 +106,15 @@ python3 sentry.py --provider all --output json
 
 - **Scanning and remediation are separate actions.** Scanning never modifies anything.
 - **Auto-remediation is opt-in, off by default**, and requires typed confirmation before it touches a live resource.
-- All account identifiers (AWS account ID, GCP project ID, Azure subscription ID) are read from your own `.env` file — see `.env.example` — never hardcoded in source.
+- All account identifiers (AWS account ID, GCP project ID, Azure subscription ID) are read from your own `.env` file - see `.env.example` - never hardcoded in source.
 
 ---
 
 ## Supported checks
 
- checks currently, across AWS, GCP, and Azure — covering security groups, storage encryption and public access, database exposure, IAM hygiene, and logging/monitoring coverage. See `src/findings.py` for the full, current list with severities and fix instructions.
+31 checks currently, across AWS, GCP, and Azure - covering security groups, storage encryption and public access, database exposure, IAM hygiene, and logging/monitoring coverage. See `src/findings.py` for the full, current list with severities and fix instructions.
 
-This list is actively growing. Adding a check is a well-defined, three-part pattern (a knowledge base entry, a detection function, a test) — see [CONTRIBUTING.md](CONTRIBUTING.md).
+This list is actively growing. Adding a check is a well-defined, three-part pattern (a knowledge base entry, a detection function, a test) - see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ---
 
@@ -125,7 +125,7 @@ pip install pytest moto --break-system-packages
 PYTHONPATH=. pytest tests/ -v
 ```
 
-Tests run automatically on every push and pull request via GitHub Actions — see the badge at the top of this README.
+Tests run automatically on every push and pull request via GitHub Actions - see the badge at the top of this README.
 
 ---
 
@@ -139,4 +139,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-MIT — see [LICENSE](LICENSE). Free for personal and commercial use, including forks and redistribution, provided the original copyright notice is retained.
+MIT - see [LICENSE](LICENSE). Free for personal and commercial use, including forks and redistribution, provided the original copyright notice is retained.

@@ -20,7 +20,7 @@ This file tracks known bugs that are documented but not yet fixed. They are sche
 **Issue:** Boto3 clients are created at module import time (top of file), which
 means moto's @mock_aws decorator can't properly mock them since they're
 instantiated before the decorator activates. Confirmed by writing
-test_audit_ebs_encryption_flags_when_disabled — it only passes if the client
+test_audit_ebs_encryption_flags_when_disabled - it only passes if the client
 is created inside the function.
 **Planned fix:** Refactor all top-level client creation into function-level
 (or a lazy-loaded client factory) so all future tests can properly mock AWS
