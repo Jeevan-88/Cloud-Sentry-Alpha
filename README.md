@@ -2,7 +2,6 @@
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Python](https://img.shields.io/badge/python-3.12-blue)
 
-
 ![Cloud-Sentry-Alpha](docs/assets/CloudSentry.png)
 
 # Cloud-Sentry-Alpha
@@ -27,8 +26,7 @@ Most cloud security scanners are built for people who already know cloud securit
 
 ## Architecture
 
-<!-- PLACEHOLDER: paste the Mermaid diagram (generated at mermaid.live) as a PNG here -->
- ![](docs/assets/architecture.png)
+![](docs/assets/architecture.png)
 
 Cloud-Sentry-Alpha follows a modular, provider-per-file architecture:
 
@@ -55,7 +53,21 @@ Authenticate with your provider's own tooling before running a scan:
 | Azure | `az login` |
 | GCP | `gcloud auth application-default login` |
 
-If you haven't authenticated, the tool tells you exactly which command to run - it does not proceed silently.
+If you haven't authenticated, the underlying SDK will raise a clear credentials error telling you so.
+
+---
+
+## Required IAM permissions (AWS)
+
+For accurate results, the AWS credentials you scan with need read access across the services this tool checks (EC2, S3, RDS, IAM, CloudTrail, GuardDuty, WAF, Config, Inspector, Secrets Manager, Lambda, KMS, Access Analyzer, Route 53, and account settings).
+
+The simplest option is to attach AWS's own managed policy for exactly this purpose:
+
+```
+arn:aws:iam::aws:policy/SecurityAudit
+```
+
+**If your credentials are missing a permission, that check fails with an "Access Denied" error in the logs rather than a pass or fail** - it is not counted toward the final score. This means a low-privilege credential can make an account look more secure than it actually is, simply because most checks couldn't run. Always confirm your credentials have the `SecurityAudit` policy (or equivalent) attached before trusting a high score. This is a known, open item - see [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 
 ---
 
@@ -64,14 +76,36 @@ If you haven't authenticated, the tool tells you exactly which command to run - 
 ```bash
 git clone https://github.com/Jeevan-88/Cloud-Sentry-Alpha.git
 cd Cloud-Sentry-Alpha
+```
+
+**macOS/Linux:**
+```bash
 python3 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env   # fill in your own account/project/subscription IDs
+cp .env.example .env
 ```
+
+**Windows (PowerShell):**
+```powershell
+python -m venv venv
+venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+Copy-Item .env.example .env
+```
+
+If PowerShell blocks the activation script with an execution policy error, run this once, then try activating again:
+```powershell
+Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned
+```
+
+Then fill in your own account/project/subscription IDs in `.env`.
+
+---
 
 ## Usage
 
+**macOS/Linux:**
 ```bash
 # Scan everything, safe by default - no changes are ever made
 python3 sentry.py --provider all
@@ -90,6 +124,8 @@ python3 sentry.py --provider aws --auto-heal
 python3 sentry.py --provider all --output json
 ```
 
+**Windows (PowerShell):** use `python` instead of `python3` for all of the above, e.g. `python sentry.py --provider aws`.
+
 ### Flags
 
 | Flag | Description |
@@ -106,6 +142,7 @@ python3 sentry.py --provider all --output json
 
 - **Scanning and remediation are separate actions.** Scanning never modifies anything.
 - **Auto-remediation is opt-in, off by default**, and requires typed confirmation before it touches a live resource.
+- **Auto-heal coverage is currently limited to three checks**: EC2 security groups, S3 public access blocks, and EBS default encryption. Other findings (e.g. IAM password policy, security contact) are detection-only for now - typing `yes` at the `--auto-heal` prompt will not fix those. See [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 - All account identifiers (AWS account ID, GCP project ID, Azure subscription ID) are read from your own `.env` file - see `.env.example` - never hardcoded in source.
 
 ---
