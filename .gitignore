@@ -6,3 +6,7 @@ venv/
 __pycache__/
 .env
 sentry_report.md
+.vscode/
+.pytest_cache/
+*.log
+.DS_Store

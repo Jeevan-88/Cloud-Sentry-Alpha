@@ -4,27 +4,28 @@ import datetime
 from datetime import timezone
 from src.handlers.notifier import send_critical_alert
 from src.handlers.remediator import revoke_public_access, secure_s3_bucket
-from src.config import DRY_RUN
+from src.config import DRY_RUN, AWS_REGION
+
 
 logger = logging.getLogger(__name__)
 
-# Initialize Clients
-ec2 = boto3.client('ec2', region_name='us-east-1')
+
+ec2 = boto3.client('ec2', region_name=AWS_REGION)
 s3 = boto3.client('s3')
-rds = boto3.client('rds', region_name='us-east-1')
+rds = boto3.client('rds', region_name=AWS_REGION)
 iam = boto3.client('iam')
-trail = boto3.client('cloudtrail', region_name='us-east-1')
-gd = boto3.client('guardduty', region_name='us-east-1')
-waf = boto3.client('wafv2', region_name='us-east-1')
-config = boto3.client('config', region_name='us-east-1')
-inspector = boto3.client('inspector2', region_name='us-east-1')
-health = boto3.client('health', region_name='us-east-1')
-secrets = boto3.client('secretsmanager', region_name='us-east-1')
-lambda_client = boto3.client('lambda', region_name='us-east-1')
-kms = boto3.client('kms', region_name='us-east-1')
-accessanalyzer = boto3.client('accessanalyzer', region_name='us-east-1')
-account = boto3.client('account', region_name='us-east-1')
-r53_domains = boto3.client('route53domains', region_name='us-east-1')
+trail = boto3.client('cloudtrail', region_name=AWS_REGION)
+gd = boto3.client('guardduty', region_name=AWS_REGION)
+waf = boto3.client('wafv2', region_name=AWS_REGION)
+config = boto3.client('config', region_name=AWS_REGION)
+inspector = boto3.client('inspector2', region_name=AWS_REGION)
+health = boto3.client('health', region_name=AWS_REGION)
+secrets = boto3.client('secretsmanager', region_name=AWS_REGION)
+lambda_client = boto3.client('lambda', region_name=AWS_REGION)
+kms = boto3.client('kms', region_name=AWS_REGION)
+accessanalyzer = boto3.client('accessanalyzer', region_name=AWS_REGION)
+account = boto3.client('account', region_name=AWS_REGION)
+r53_domains = boto3.client('route53domains', region_name=AWS_REGION)
 
 def audit_security_groups(findings_list, dry_run=DRY_RUN):
     """Scans and Heals EC2 Security Groups."""
@@ -55,10 +56,10 @@ def audit_s3_buckets(findings_list, dry_run=DRY_RUN):
             name = b['Name']
             try:
                 s3.get_public_access_block(Bucket=name)
-                logger.info(f"✅ S3: {name} is protected.")
+                logger.info(f"[OK] S3: {name} is protected.")
             except:
                 msg = f"S3: {name} is MISSING Public Access Block!"
-                logger.warning(f"🚨 {msg}")
+                logger.warning(f"[WARN] {msg}")
                 findings_list.put({"check_id": "S3_PUBLIC_ACCESS_BLOCK_MISSING", "resource": name})
                 if not dry_run:
                     secure_s3_bucket(name)
@@ -80,11 +81,11 @@ def audit_rds_databases(findings_list):
             
             if is_public:
                 msg = f"RDS: Database {db_id} is PUBLICLY ACCESSIBLE!"
-                logger.warning(f"🚨 {msg}")
+                logger.warning(f"[WARN] {msg}")
                 findings_list.put({"check_id": "RDS_PUBLICLY_ACCESSIBLE", "resource": db_id})
                 
             else:
-                logger.info(f"✅ RDS: {db_id} is secure (private).")
+                logger.info(f"[OK] RDS: {db_id} is secure (private).")
                 
     except Exception as e:
         logger.error(f"RDS Audit Failed: {str(e)}")
@@ -104,10 +105,10 @@ def audit_iam_keys(findings_list):
                 
                 if age_days > 90:
                     msg = f"IAM: User {username} has a STALE key ({age_days} days old)!"
-                    logger.warning(f"🚨 {msg}")
+                    logger.warning(f"[WARN] {msg}")
                     findings_list.put({"check_id": "IAM_STALE_ACCESS_KEY", "resource": f"{username} ({age_days}d)"})
                 else:
-                    logger.info(f"✅ IAM: {username} key is recent ({age_days} days).")
+                    logger.info(f"[OK] IAM: {username} key is recent ({age_days} days).")
     except Exception as e:
         logger.error(f"IAM Audit Failed: {str(e)}")
 
@@ -150,10 +151,10 @@ def audit_vpc_flow_logs(findings_list):
             
             if not flow_logs:
                 msg = f"NETWORK: VPC {vpc_id} has NO Flow Logs enabled! Traffic is invisible."
-                logger.warning(f"🚨 {msg}")
+                logger.warning(f"[WARN] {msg}")
                 findings_list.put({"check_id": "VPC_NO_FLOW_LOGS", "resource": vpc_id})
             else:
-                logger.info(f"✅ VPC: {vpc_id} network logging is active.")
+                logger.info(f"[OK] VPC: {vpc_id} network logging is active.")
                 
     except Exception as e:
         logger.error(f"VPC Flow Log Audit Failed: {str(e)}")
@@ -165,10 +166,10 @@ def audit_guardduty(findings_list):
         detectors = gd.list_detectors()['DetectorIds']
         if not detectors:
             msg = "GUARDDUTY: Threat Detection is DISABLED!"
-            logger.warning(f"🚨 {msg}")
+            logger.warning(f"[WARN] {msg}")
             findings_list.put({"check_id": "GUARDDUTY_DISABLED", "resource": "account"})
         else:
-            logger.info(f"✅ GuardDuty: Active on detector {detectors[0]}")
+            logger.info(f"[OK] GuardDuty: Active on detector {detectors[0]}")
     except Exception as e:
         logger.error(f"GuardDuty Audit Failed: {str(e)}")
 
@@ -195,7 +196,7 @@ def audit_waf_logging(findings_list):
         
         if not acls:
             msg = "WAF: No Web ACLs found. Application is exposed to L7 attacks!"
-            logger.warning(f"🚨 {msg}")
+            logger.warning(f"[WARN] {msg}")
             findings_list.put({"check_id": "WAF_NO_WEB_ACLS", "resource": "account"})
             return
 
@@ -205,10 +206,10 @@ def audit_waf_logging(findings_list):
             try:
                 
                 waf.get_logging_configuration(ResourceArn=arn)
-                logger.info(f"✅ WAF: {name} has logging enabled.")
+                logger.info(f"[OK] WAF: {name} has logging enabled.")
             except:
                 msg = f"WAF: {name} is active but has NO LOGGING enabled!"
-                logger.warning(f"🚨 {msg}")
+                logger.warning(f"[WARN] {msg}")
                 findings_list.put({"check_id": "WAF_LOGGING_DISABLED", "resource": name})
     except Exception as e:
         logger.error(f"WAF Audit Failed: {str(e)}")
@@ -230,7 +231,7 @@ def audit_config_recorder(findings_list):
                     msg = f"CONFIG: Recorder {r['name']} is NOT recording!"
                     findings_list.put({"check_id": "CONFIG_RECORDER_MISSING", "resource": r['name']})
                 else:
-                    logger.info(f"✅ Config: {r['name']} is recording changes.")
+                    logger.info(f"[OK] Config: {r['name']} is recording changes.")
     except Exception as e:
         logger.error(f"Config Audit Failed: {str(e)}")
 
@@ -249,15 +250,15 @@ def audit_ebs_encryption(findings_list):
     """Ensures that EBS Encryption by default is enabled for the region."""
     logger.info("Starting EBS Encryption audit...")
     try:
-        ec2 = boto3.client('ec2', region_name='us-east-1')
+        ec2 = boto3.client('ec2', region_name=AWS_REGION)
         is_enabled = ec2.get_ebs_encryption_by_default()['EbsEncryptionByDefault']
         
         if not is_enabled:
             msg = "EBS: Encryption by default is DISABLED for this region!"
-            logger.warning(f"🚨 {msg}")
+            logger.warning(f"[WARN] {msg}")
             findings_list.put({"check_id": "EBS_ENCRYPTION_DISABLED", "resource": "region"})
         else:
-            logger.info("✅ EBS: Regional encryption by default is active.")
+            logger.info("[OK] EBS: Regional encryption by default is active.")
     except Exception as e:
         logger.error(f"EBS Audit Failed: {str(e)}")
 
@@ -270,10 +271,10 @@ def audit_aws_health(findings_list):
         
         if events:
             msg = f"HEALTH: There are {len(events)} OPEN AWS service issues!"
-            logger.warning(f"🚨 {msg}")
+            logger.warning(f"[WARN] {msg}")
             findings_list.put({"check_id": "AWS_HEALTH_OPEN_ISSUES", "resource": f"{len(events)} event(s)"})
         else:
-            logger.info("✅ Health: No active AWS service outages detected.")
+            logger.info("[OK] Health: No active AWS service outages detected.")
     except Exception as e:
         
         logger.info("Health: API access restricted (Requires Business Support).")
@@ -289,7 +290,7 @@ def audit_secrets_rotation(findings_queue):
                 msg = f"SECRETS: {name} has rotation DISABLED!"
                 findings_queue.put({"check_id": "SECRETS_ROTATION_DISABLED", "resource": name})
             else:
-                logger.info(f"✅ Secrets: {name} rotation is active.")
+                logger.info(f"[OK] Secrets: {name} rotation is active.")
     except Exception as e:
         logger.error(f"Secrets Audit Failed: {str(e)}")
 
@@ -297,7 +298,7 @@ def audit_iam_password_policy(findings_queue):
     logger.info("Starting IAM Password Policy audit...")
     try:
         iam.get_account_password_policy()
-        logger.info("✅ IAM: Password policy is set.")
+        logger.info("[OK] IAM: Password policy is set.")
     except:
         findings_queue.put({"check_id": "IAM_NO_PASSWORD_POLICY", "resource": "account"})
 
@@ -339,7 +340,7 @@ def audit_access_analyzer(findings_queue):
         if not analyzers:
             findings_queue.put({"check_id": "IAM_ACCESS_ANALYZER_DISABLED", "resource": "account"})
         else:
-            logger.info("✅ IAM: Access Analyzer is active.")
+            logger.info("[OK] IAM: Access Analyzer is active.")
     except Exception as e:
         logger.error(f"Access Analyzer Audit Failed: {str(e)}")
 
@@ -348,7 +349,7 @@ def audit_security_contact(findings_queue):
     logger.info("Starting Security Contact audit...")
     try:
         contact = account.get_alternate_contact(AlternateContactType='SECURITY')
-        logger.info(f"✅ Account: Security contact is {contact['AlternateContact']['EmailAddress']}.")
+        logger.info(f"[OK] Account: Security contact is {contact['AlternateContact']['EmailAddress']}.")
     except:
         findings_queue.put({"check_id": "ACCOUNT_NO_SECURITY_CONTACT", "resource": "account"})
 
@@ -381,16 +382,16 @@ def audit_guardduty_export(findings_list):
                 msg = f"GUARDDUTY: Detector {d_id} is NOT exporting findings to S3!"
                 findings_list.put({"check_id": "GUARDDUTY_EXPORT_MISSING", "resource": d_id})
             else:
-                logger.info(f"✅ GuardDuty: {d_id} export is configured.")
+                logger.info(f"[OK] GuardDuty: {d_id} export is configured.")
     except Exception as e:
         logger.error(f"GuardDuty Export Audit Failed: {str(e)}")
 
 def remediate_ebs_encryption(findings_list):
     """Staff Move: Automatically enables regional EBS encryption."""
-    ec2 = boto3.client('ec2', region_name='us-east-1')
+    ec2 = boto3.client('ec2', region_name=AWS_REGION)
     try:
         ec2.enable_ebs_encryption_by_default()
-        logger.info("🛠️ AUTO-HEAL: Regional EBS Encryption has been ENABLED.")
+        logger.info("[AUTO-HEAL] Regional EBS Encryption has been ENABLED.")
         return True
     except Exception as e:
         logger.error(f"Remediation failed: {str(e)}")
